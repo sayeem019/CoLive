@@ -5,6 +5,7 @@ import {
   getMyPayments,
   getPropertyPayments,
   createCheckoutSession,
+  stripeWebhook,
 } from "../controllers/paymentController.js";
 
 const router = express.Router();
@@ -14,6 +15,12 @@ router.post(
   auth,
   requireRole("tenant"),
   createCheckoutSession
+);
+
+router.post(
+  "/webhook",
+  express.raw({ type: "application/json" }),
+  stripeWebhook
 );
 
 router.get("/my", auth, requireRole("tenant"), getMyPayments);

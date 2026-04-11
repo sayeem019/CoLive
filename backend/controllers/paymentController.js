@@ -13,7 +13,7 @@ const getStripe = () => {
 // ── POST /api/payments/create-checkout-session ─────────────
 export const createCheckoutSession = async (req, res) => {
   try {
-    const stripe = getStripe();
+    const stripe = await getStripe();
     const { roomId, propertyId, month } = req.body;
 
     if (!roomId || !propertyId || !month) {

@@ -23,8 +23,8 @@ const TABS = [
 ];
 
 // CURRENT TEST PAIR
-const TEST_ROOM_ID = "69c36b3e81806780abcf3eb2";
-const TEST_PROPERTY_ID = "69c36b3e81806780abcf3eaa";
+const TEST_ROOM_ID = "69d73460b19a798dd15b7dbb";
+const TEST_PROPERTY_ID = "69d73460b19a798dd15b7db7";
 
 // FOR NEXT TEST, you can switch to:
 // const TEST_ROOM_ID = "69c36b3e81806780abcf3eb1";
