@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Navbar from "../../../components/Navbar";
 import TabBar from "../../../components/TabBar";
@@ -33,22 +33,55 @@ const TEST_PROPERTY_ID = "69d73460b19a798dd15b7db7";
 const fmtDate = (d) =>
   d
     ? new Date(d).toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      })
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    })
     : "—";
 
 const fmtMoney = (n) =>
   n != null ? `BDT ${Number(n).toLocaleString()}` : "—";
 
+const STATUS_STYLES = {
+  paid: { background: "#d1fae5", color: "#065f46", label: "Paid" },
+  pending: { background: "#fef3c7", color: "#92400e", label: "Pending" },
+  failed: { background: "#fee2e2", color: "#991b1b", label: "Failed" },
+  refunded: { background: "#ede9fe", color: "#5b21b6", label: "Refunded" },
+};
+
+function StatusBadge({ status }) {
+  const s = STATUS_STYLES[status] ?? { background: "#f3f4f6", color: "#374151", label: status };
+  return (
+    <span style={{
+      display: "inline-block",
+      padding: "0.2rem 0.65rem",
+      borderRadius: "9999px",
+      fontSize: "0.75rem",
+      fontWeight: "600",
+      background: s.background,
+      color: s.color,
+    }}>
+      {s.label}
+    </span>
+  );
+}
+
 export default function TenantDashboard() {
+  return (
+    <Suspense fallback={<div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}><p>Loading...</p></div>}>
+      <TenantDashboardInner />
+    </Suspense>
+  );
+}
+
+function TenantDashboardInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
   const [user, setUser] = useState(null);
   const [active, setActive] = useState("overview");
   const [paying, setPaying] = useState(false);
+  const [selectedMonth, setSelectedMonth] = useState("");
 
   useEffect(() => {
     const u = getUser();
@@ -83,6 +116,25 @@ export default function TenantDashboard() {
         p.month === currentMonth &&
         p.paymentStatus === "paid"
     );
+  }, [payments.data, currentMonth]);
+
+  // Build month list for filter
+  const availableMonths = useMemo(() => {
+    const months = (payments.data?.payments ?? []).map((p) => p.month).filter(Boolean);
+    return [...new Set(months)].sort().reverse();
+  }, [payments.data]);
+
+  const filteredPayments = useMemo(() => {
+    const all = payments.data?.payments ?? [];
+    if (!selectedMonth) return all;
+    return all.filter((p) => p.month === selectedMonth);
+  }, [payments.data, selectedMonth]);
+
+  // Current month payment record
+  const currentMonthRecord = useMemo(() => {
+    return (payments.data?.payments ?? []).find(
+      (p) => p.month === currentMonth && p.paymentStatus === "paid"
+    ) ?? null;
   }, [payments.data, currentMonth]);
 
   const handlePayNow = async () => {
@@ -224,8 +276,8 @@ export default function TenantDashboard() {
                 {alreadyPaidForTestRoom
                   ? "Already Paid for This Month"
                   : paying
-                  ? "Redirecting to Stripe..."
-                  : "Pay Current Month Rent"}
+                    ? "Redirecting to Stripe..."
+                    : "Pay Current Month Rent"}
               </button>
             </div>
 
@@ -319,59 +371,118 @@ export default function TenantDashboard() {
 
         {active === "payments" && (
           <div>
+
+            {/* ── Header row ── */}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem", flexWrap: "wrap", gap: "1rem" }}>
+              <h3>Payment History</h3>
+              <div style={{ display: "flex", gap: "0.75rem", alignItems: "center", flexWrap: "wrap" }}>
+                {/* Month filter */}
+                <select
+                  value={selectedMonth}
+                  onChange={(e) => setSelectedMonth(e.target.value)}
+                  style={{
+                    padding: "0.45rem 0.85rem",
+                    border: "1px solid var(--color-neutral-200)",
+                    borderRadius: "var(--radius-md)",
+                    fontSize: "0.875rem",
+                    background: "white",
+                    cursor: "pointer",
+                  }}
+                >
+                  <option value="">All months</option>
+                  {availableMonths.map((m) => (
+                    <option key={m} value={m}>{m}</option>
+                  ))}
+                </select>
+                {/* Pay Now button */}
+                <button
+                  className="btn btn-primary btn-sm"
+                  onClick={handlePayNow}
+                  disabled={paying || alreadyPaidForTestRoom}
+                  style={{
+                    opacity: paying || alreadyPaidForTestRoom ? 0.65 : 1,
+                    cursor: paying || alreadyPaidForTestRoom ? "not-allowed" : "pointer",
+                  }}
+                >
+                  {alreadyPaidForTestRoom ? "Already Paid" : paying ? "Redirecting..." : "Pay Now"}
+                </button>
+              </div>
+            </div>
+
+            {/* ── Current month status card ── */}
             <div
               style={{
                 display: "flex",
-                justifyContent: "space-between",
                 alignItems: "center",
+                gap: "1.25rem",
+                background: currentMonthRecord ? "#d1fae5" : "#fef3c7",
+                border: `1px solid ${currentMonthRecord ? "#6ee7b7" : "#fcd34d"}`,
+                borderRadius: "var(--radius-lg)",
+                padding: "1rem 1.25rem",
                 marginBottom: "1.5rem",
-                flexWrap: "wrap",
-                gap: "1rem",
               }}
             >
-              <h3>Payment history</h3>
-              <button
-                className="btn btn-primary btn-sm"
-                onClick={handlePayNow}
-                disabled={paying || alreadyPaidForTestRoom}
-                style={{
-                  opacity: paying || alreadyPaidForTestRoom ? 0.65 : 1,
-                  cursor: paying || alreadyPaidForTestRoom ? "not-allowed" : "pointer",
-                }}
-              >
-                {alreadyPaidForTestRoom
-                  ? "Already Paid"
-                  : paying
-                  ? "Redirecting..."
-                  : "Pay Now"}
-              </button>
+              <span style={{ fontSize: "2rem" }}>{currentMonthRecord ? "✅" : "⏳"}</span>
+              <div>
+                <p style={{ fontWeight: "700", fontSize: "1rem", color: currentMonthRecord ? "#065f46" : "#92400e", marginBottom: "0.15rem" }}>
+                  {currentMonthRecord
+                    ? `Current month rent paid — ${fmtMoney(currentMonthRecord.amount)}`
+                    : "Current month rent not yet paid"}
+                </p>
+                <p style={{ fontSize: "0.8125rem", color: currentMonthRecord ? "#047857" : "#b45309" }}>
+                  {currentMonthRecord
+                    ? `Paid on ${fmtDate(currentMonthRecord.paidAt)}`
+                    : `Due month: ${currentMonth}`}
+                </p>
+              </div>
+              {!alreadyPaidForTestRoom && (
+                <button
+                  className="btn btn-primary btn-sm"
+                  onClick={handlePayNow}
+                  disabled={paying}
+                  style={{ marginLeft: "auto", whiteSpace: "nowrap" }}
+                >
+                  {paying ? "Redirecting..." : "Pay Now"}
+                </button>
+              )}
             </div>
 
+            {/* ── Payment table ── */}
             <div className="card">
               {payments.loading ? (
                 <LoadingSpinner />
               ) : payments.error ? (
                 <ErrorState message={payments.error} />
+              ) : filteredPayments.length === 0 ? (
+                <p style={{ color: "var(--color-neutral-500)", textAlign: "center", padding: "2rem" }}>
+                  No payments recorded{selectedMonth ? ` for ${selectedMonth}` : " yet."}.
+                </p>
               ) : (
-                <DataTable
-                  headers={[
-                    "Month",
-                    "Property",
-                    "Room",
-                    "Amount",
-                    "Status",
-                    "Paid on",
-                  ]}
-                  emptyMessage="No payments recorded yet."
-                  rows={(payments.data?.payments ?? []).map((p) => [
-                    p.month ?? "—",
-                    p.propertyId?.title ?? "—",
-                    p.roomId?.label ?? "—",
-                    fmtMoney(p.amount),
-                    p.paymentStatus,
-                    fmtDate(p.paidAt),
-                  ])}
-                />
+                <div style={{ overflowX: "auto" }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.875rem" }}>
+                    <thead>
+                      <tr style={{ borderBottom: "2px solid var(--color-neutral-200)" }}>
+                        {["Month", "Property", "Room", "Amount", "Status", "Paid On"].map((h) => (
+                          <th key={h} style={{ textAlign: "left", padding: "0.6rem 0.75rem", color: "var(--color-neutral-500)", fontWeight: "600", whiteSpace: "nowrap" }}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredPayments.map((p) => (
+                        <tr key={p._id} style={{ borderBottom: "1px solid var(--color-neutral-100)" }}>
+                          <td style={{ padding: "0.65rem 0.75rem" }}>{p.month ?? "—"}</td>
+                          <td style={{ padding: "0.65rem 0.75rem" }}>{p.propertyId?.title ?? "—"}</td>
+                          <td style={{ padding: "0.65rem 0.75rem" }}>{p.roomId?.label ?? "—"}</td>
+                          <td style={{ padding: "0.65rem 0.75rem" }}>{fmtMoney(p.amount)}</td>
+                          <td style={{ padding: "0.65rem 0.75rem" }}><StatusBadge status={p.paymentStatus} /></td>
+                          <td style={{ padding: "0.65rem 0.75rem" }}>
+                            {p.paymentStatus === "paid" ? fmtDate(p.paidAt) : "Not Paid Yet"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
           </div>
