@@ -116,7 +116,7 @@ export const getStudentMatches = async (req, res) => {
         score:      calculateScore(me.preferences, student.preferences),
         breakdown:  getBreakdown(me.preferences, student.preferences),
       }))
-      .filter((s) => s.score >= 40) // Only show 40%+ matches
+      // .filter((s) => s.score >= 40) // Removed per your request: Show all users regardless of low score
       .sort((a, b) => b.score - a.score);
  
     return res.status(200).json({ matches });
