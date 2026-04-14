@@ -14,6 +14,7 @@ import { getUser, bookingAPI, paymentAPI, maintenanceAPI, userAPI } from "../../
 
 const TABS = [
   { key: "overview",    label: "Overview"    },
+  { key: "matching",    label: "Find Roommates" },
   { key: "bookings",    label: "My Bookings" },
   { key: "payments",    label: "My Payments" },
   { key: "maintenance", label: "Maintenance" },
@@ -252,6 +253,23 @@ export default function TenantDashboard() {
                   ])}
                 />
               )}
+            </div>
+          </div>
+        )}
+
+        {/* ── Matching ───────────────────────────────────── */}
+        {active === "matching" && (
+          <div>
+            <h3 style={{ marginBottom: "1.5rem" }}>Find Roommates</h3>
+            <div className="card">
+              <div style={{ textAlign: "center", padding: "2rem" }}>
+                <p style={{ color: "var(--color-neutral-600)", marginBottom: "1rem" }}>
+                  Find highly compatible students to live with based on your lifestyle preferences.
+                </p>
+                <Link href="/matching" className="btn btn-primary" style={{ padding: "0.75rem 1.5rem", fontSize: "1rem" }}>
+                  Browse Matching Profiles
+                </Link>
+              </div>
             </div>
           </div>
         )}
