@@ -89,6 +89,7 @@ export default function RegisterPage() {
       Object.keys(payload).forEach((k) => {
         if (payload[k] === "") delete payload[k];
       });
+      
 
       await authAPI.register(payload);
       // Tenants go to onboarding to set preferences

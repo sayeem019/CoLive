@@ -23,8 +23,9 @@ export default function MessagesPage() {
   const [error, setError] = useState("");
   const pollingRef = useRef(null);
 
-  // Get conversationId from query params if provided
+  // Get conversationId or userId from query params
   const conversationIdFromParams = searchParams.get("conversationId");
+  const userIdFromParams = searchParams.get("userId");
 
   // Initialize user and load conversations
   useEffect(() => {
@@ -40,12 +41,19 @@ export default function MessagesPage() {
     const fetchConversations = async () => {
       try {
         setLoading(true);
+        // If a userId was passed from the matching page, create/get the conversation first
+        let specificConversationId = conversationIdFromParams;
+        if (userIdFromParams && user._id) {
+          const newConvRes = await conversationAPI.create([user._id, userIdFromParams]);
+          specificConversationId = newConvRes.conversation._id;
+        }
+
         const data = await conversationAPI.getAll();
         setConversations(data.conversations || []);
 
-        // Auto-select conversation from query param or first conversation
-        if (conversationIdFromParams) {
-          setSelectedConversationId(conversationIdFromParams);
+        // Auto-select conversation from query param, new creation, or first conversation
+        if (specificConversationId) {
+          setSelectedConversationId(specificConversationId);
         } else if (data.conversations?.length > 0 && !selectedConversationId) {
           setSelectedConversationId(data.conversations[0]._id);
         }
@@ -57,7 +65,7 @@ export default function MessagesPage() {
     };
 
     fetchConversations();
-  }, [user, conversationIdFromParams]);
+  }, [user, conversationIdFromParams, userIdFromParams]);
 
   // Fetch messages for selected conversation
   useEffect(() => {

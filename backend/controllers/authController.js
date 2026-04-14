@@ -66,6 +66,7 @@ export const register = async (req, res) => {
 
 // ── POST /api/auth/login ───────────────────────────────────
 export const login = async (req, res) => {
+  console.log(req)
   const validationError = handleValidationErrors(req, res);
   if (validationError) return;
 

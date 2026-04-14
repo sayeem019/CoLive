@@ -19,6 +19,10 @@ export default function MatchingPage() {
   const headers = { Authorization: `Bearer ${token}` };
  
   const fetchMatches = async () => {
+    if (!token) {
+      window.location.href = "/login";
+      return;
+    }
     setLoading(true);
     setError("");
     try {

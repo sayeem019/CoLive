@@ -1,4 +1,4 @@
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:1494/api";
 
 const request = async (endpoint, options = {}) => {
   const token = typeof window !== "undefined"

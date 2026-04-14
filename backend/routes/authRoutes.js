@@ -30,7 +30,7 @@ const loginValidation = [
 ];
 
 router.post("/register", registerValidation, register);
-router.post("/login",    loginValidation,    login);
+router.post("/login",    ()=>{console.log("something")},loginValidation,    login);
 router.get("/me",        auth,               getMe);
 
 export default router;
