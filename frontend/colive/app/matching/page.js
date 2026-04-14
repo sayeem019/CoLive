@@ -2,8 +2,7 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
  
-const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:1494";
- 
+const API_HOST = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:1494").replace(/\/api\/?$/, "");
 const scoreColor = (score) => {
   if (score >= 80) return "#10b981";
   if (score >= 60) return "#f59e0b";
@@ -26,7 +25,7 @@ export default function MatchingPage() {
     setLoading(true);
     setError("");
     try {
-      const res = await axios.get(`${API}/api/compatibility/students/matches`, { headers });
+      const res = await axios.get(`${API_HOST}/api/compatibility/students/matches`, { headers });
       setMatches(res.data.matches || []);
     } catch (err) {
       if (err.response?.status === 400) {
